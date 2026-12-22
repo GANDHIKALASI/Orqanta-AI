@@ -3,14 +3,12 @@
 ![Orqanta AI](assets/banner.svg)
 
 # Orqanta AI
-### Ultra-Lightweight 121M Foundation Model for Electric & Petrol Vehicles
+### Lightweight ~121M Edge Model Experiment for Electric & Petrol Vehicles
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-buggandhi%2FOrqanta--AI-ffcc00.svg)](https://huggingface.co/buggandhi/Orqanta-AI)
 [![Parameters](https://img.shields.io/badge/Parameters-121M_(121%2C021%2C910)-8a2be2.svg)](#-exact-model-parameters--specifications)
 [![Model Size](https://img.shields.io/badge/Model_Size-33.7_MB_(.cact)-00f2fe.svg)](#-exact-model-parameters--specifications)
-[![RAM Footprint](https://img.shields.io/badge/RAM_Peak-~78.9_MB-success.svg)](#-exact-model-parameters--specifications)
-[![Latency](https://img.shields.io/badge/Latency-Sub--50ms_CPU-brightgreen.svg)](#-performance-benchmarks)
 [![GPU Requirement](https://img.shields.io/badge/GPU-0%25_CPU_Only-green.svg)](#-performance-benchmarks)
 [![Target Mobility](https://img.shields.io/badge/Mobility-Cars_(EV_%26_ICE)_%7C_Two--Wheelers_(EV_%26_Petrol)-orange.svg)](#-supported-vehicle-domains)
 [![Python](https://img.shields.io/badge/Python-3.9+-3776ab.svg)](pyproject.toml)
@@ -21,17 +19,16 @@
 
 ## ⚡ Executive Summary
 
-**Orqanta AI** (powered by a native C++ inference engine) is an ultra-fast, 100% offline edge AI foundation model purpose-built for automotive intelligence, in-vehicle infotainment (IVI), and digital instrument clusters.
+**Orqanta AI** is an automotive-focused layer built on the open-source **Needle edge-model stack by Cactus-Compute** (see [Attribution](#-attribution--upstream) and [NOTICE](NOTICE)). It packages a ~121M-parameter model (`models/orqanta.cact`, 33.7 MB on disk), prebuilt inference binaries, a Python SDK, and synthetic vehicle datasets for experimentation with offline, CPU-only structured tool calling.
 
-Engineered with **121 Million Parameters** and packed into a **33.7 MB zero-overhead `.cact` binary container**, Orqanta AI runs entirely on embedded CPUs, requiring **less than 80 MB of RAM** with **sub-50ms inference times** (guaranteed execution under 2 seconds on any automotive ECU or cluster SoC with $\le$ 2GB RAM).
+> **Status:** research / prototype. Performance numbers in earlier versions of this README were not backed by a reproducible benchmark in this repo and have been removed until measured. **Not for direct vehicle control, safety-critical use, or production deployment** — see the dataset cards.
 
 ### Key Highlights
-- 🧠 **121M Parameter Architecture**: 20-layer Grouped-Query Attention (GQA) transformer equipped with 18,432-slot associative Engram memory.
-- 🏎️ **Deterministic Sub-50ms Latency**: Generates structured function calls in **15ms – 40ms** on commodity ARM64 / x86_64 CPUs.
-- 💾 **Microscopic RAM Footprint**: Consumes only **~78.9 MB peak RAM**, leaving 90%+ system memory free for cluster graphics, safety RTOS, and GPS navigation.
-- 🚫 **100% Offline & Air-Gapped**: Zero cloud dependency, zero cellular latency, and zero telemetry leakage — fully operational in remote highways, underground tunnels, and dead zones.
-- 🛡️ **Byte-Level Grammar Decoding**: Mathematically guarantees 100% syntactically valid JSON function calls conforming strictly to predefined vehicle tool schemas.
-- 🔌 **Zero External GPU/NPU Needed**: Runs efficiently on pure CPU cores without specialized accelerators.
+- 🧠 **~121M Parameter Architecture**: 20-layer Grouped-Query Attention (GQA) transformer with 18,432-slot associative Engram memory (parameter count as configured; derivation script pending).
+- 🏎️ **CPU-Only Inference**: prebuilt Linux x86_64 / Android ARM64 binaries; latency and RAM targets are being benchmarked — no guaranteed figures yet.
+- 🚫 **Offline After Setup**: inference runs locally with no cloud calls. Note: first-run setup may download the model/engine (e.g. from Hugging Face) if they are not already present.
+- 🛡️ **Structured Tool Calling**: grammar-constrained decoding aims for schema-valid JSON function calls; validity rate is not yet independently measured in this repo.
+- 🔌 **Zero External GPU/NPU Needed**: runs on pure CPU cores without specialized accelerators.
 
 ---
 
@@ -50,7 +47,7 @@ Orqanta AI provides out-of-the-box support for four primary mobility segments:
 
 ## 🔬 Exact Model Parameters & Specifications
 
-The Orqanta base model (`models/orqanta.cact`) is configured with the following audited parameters:
+The model configuration defaults in `orqanta_ai/model/architecture.py` are below. The shipped `.cact` may use a different config; treat these as code defaults, not audited shipped values:
 
 ```text
 ================================================================================
@@ -63,11 +60,10 @@ The Orqanta base model (`models/orqanta.cact`) is configured with the following 
   • Hidden Dimension (d_model):768
   • Attention Heads:           12 Query Heads (qk_dim = 48, v_dim = 64)
   • Key-Value Heads:           2 Heads (Grouped-Query Attention for low bandwidth)
-  • Context Window:            8,192 Tokens
-  • Vocabulary Size:           8,192 Tokens (Automotive & Telemetry BPE)
+  • Context Window:            4,096 Tokens (code default `max_seq_len`)
+  • Vocabulary Size:           16,384 Tokens (code default `vocab_size`)
   • Engram Memory Slots:       18,432 Associative Gathering Slots
   • On-Disk Binary Size:       33.70 MB (Direct mmap, zero parsing overhead)
-  • Active Peak RAM:           78.9 MB
 ================================================================================
 ```
 
@@ -75,16 +71,7 @@ The Orqanta base model (`models/orqanta.cact`) is configured with the following 
 
 ## 📊 Performance Benchmarks
 
-| Metric | Orqanta AI (121M) | TinyLLaMA / Qwen (1B – 1.5B) | Cloud APIs (GPT-4o / Claude) |
-| :--- | :--- | :--- | :--- |
-| **Model Size** | **33.7 MB** | 1.8 GB – 3.2 GB | Multi-Gigabyte (Cloud) |
-| **Peak Inference RAM** | **~78.9 MB** | 1.6 GB – 2.8 GB | N/A (Requires Internet) |
-| **Target Hardware RAM** | **$\le$ 1GB – 2GB RAM** | Minimum 4GB – 8GB RAM | Internet Modem Required |
-| **Hardware Required** | **Commodity CPU Only** | NPU / High-end GPU recommended | Cloud Datacenter GPU |
-| **First Token Latency** | **15 ms – 40 ms** | 1,200 ms – 3,500 ms | 600 ms – 2,500 ms |
-| **Vehicle SLA Compliance** | **100% (< 2.0s SLA guaranteed)** | Variable (Prone to timeouts) | Fails in signal dead zones |
-| **Decode Speed** | **95 – 120 tok/sec (CPU)** | 18 – 35 tok/sec (CPU) | Streamed over HTTP |
-| **Tool Calling Guarantee** | **100% Valid Grammar JSON** | Frequent schema hallucinations | High latency retries |
+No reproducible benchmark is published in this repo yet, so no latency, RAM, decode-speed, or accuracy figures are claimed here. A proper benchmark (fixed prompts, named hardware, raw results committed under `benchmarks/`) is planned. Earlier comparison tables were removed because they had no methodology.
 
 ---
 
@@ -96,7 +83,7 @@ The Orqanta base model (`models/orqanta.cact`) is configured with the following 
                     ▼
 ┌────────────────────────────────────────────────────────┐
 │             SentencePiece BPE Tokenizer                │
-│             (8,192 Vocabulary Partition)               │
+│             (vocabulary partition; 16,384 by code default)               │
 └────────────────────────────────────────────────────────┘
                     │
                     ▼
@@ -115,12 +102,12 @@ The Orqanta base model (`models/orqanta.cact`) is configured with the following 
 └────────────────────────────────────────────────────────┘
                     │
                     ▼
-[ Deterministic Vehicle Property & CAN-bus Action Frames ]
+[ Structured Tool Calls — for review/simulation, not direct vehicle control ]
 ```
 
 1. **Monarch Hadamard Factorization**: Replaces dense projection matrices with block-diagonal butterfly structures, retaining rich parameter representation while minimizing floating-point compute.
 2. **Grouped Query Attention (GQA)**: Pairs 12 query heads with 2 KV heads, dramatically reducing the KV-cache footprint during autoregressive token generation.
-3. **Engram Associative Memory**: Incorporates n-gram associative memory tables that perform fast memory gathers, enabling the compact 121M parameter model to achieve accuracy on par with 500M–1B models.
+3. **Engram Associative Memory**: Incorporates n-gram associative memory tables that perform fast memory gathers, which is designed to improve small-model accuracy (not yet independently evaluated here).
 4. **Byte-Level Constrained Decoding**: Applies grammar masks directly to output logits, ensuring that generated tokens strictly follow valid JSON syntax and match vehicle function signatures.
 
 ---
@@ -133,7 +120,7 @@ Orqanta-AI/
 │   ├── linux-x86_64/orqanta     # Native x86_64 C++ binary (Linux IVI & Dev testing)
 │   └── android-arm64/orqanta    # Native ARM64 C++ binary (AAOS & Instrument Clusters)
 ├── models/
-│   └── orqanta.cact             # Audited base model binary (33.7 MB, 121M parameters)
+│   └── orqanta.cact             # Base model binary (33.7 MB, ~121M parameters)
 ├── Orqanta_AI_Dataset_v1/        # 360-record SFT Car Telemetry Dataset (EV & Petrol)
 │   ├── train.jsonl              # 288 training chat dialogues
 │   ├── validation.jsonl         # 36 validation dialogues
@@ -168,14 +155,14 @@ Orqanta-AI/
 │   │   └── two_wheeler_tools.json # Two-wheeler instrument cluster schemas
 │   └── voice_assistant.py       # Vehicle cockpit mic & helmet intercom voice pipeline
 └── scripts/
-    └── eval_dataset.py          # Dual dataset benchmark & latency validator
+    └── eval_dataset.py          # Dataset summary script
 ```
 
 ---
 
 ## ⚡ 1-Command Download & Run
 
-No compilation, no pip dependencies, and zero cloud API keys needed. You can clone and run Orqanta AI on your Linux PC, laptop, or embedded ECU in a single copy-paste command:
+No compilation, no pip dependencies, and zero cloud API keys needed. You can clone and run Orqanta AI on your Linux PC, laptop, or embedded Linux device in a single copy-paste command (prototype use only; not for direct vehicle control):
 
 ### 🚗 Car Assistant: DTC Diagnostics & AC Control (1-Command)
 ```bash
@@ -196,7 +183,7 @@ adb push bin/android-arm64/orqanta models/orqanta.cact examples/car_android/car_
 
 ## 🤗 Download Base Model from Hugging Face Hub
 
-The official 121M base weights are published on **[Hugging Face: buggandhi/Orqanta-AI](https://huggingface.co/buggandhi/Orqanta-AI)**.
+The ~121M base weights are published on **[Hugging Face: buggandhi/Orqanta-AI](https://huggingface.co/buggandhi/Orqanta-AI)**.
 
 #### 1. Download in 1 line using Hugging Face CLI:
 ```bash
@@ -226,7 +213,7 @@ Run directly from your terminal:
   --prompt "Check diagnostic trouble codes and set temperature to 21 degrees"
 ```
 
-**Real Response (< 40ms, 79MB RAM):**
+**Illustrative example response (not a measured result):**
 ```json
 {
   "type": "call",
@@ -236,10 +223,7 @@ Run directly from your terminal:
     {"name": "set_climate", "arguments": {"temperature": 21}}
   ],
   "reasoning": "DTC diagnostics -> query_diagnostic_trouble_codes; temp 21 -> set_climate 21.",
-  "confidence": 0.942,
-  "peak_ram_mb": 78.9,
-  "prefill_tps": 95.4,
-  "decode_tps": 99.8
+  "confidence": 0.94
 }
 ```
 
@@ -335,7 +319,7 @@ python3 -m orqanta_ai.model.finetune Orqanta_AI_Dataset_v1/train.jsonl \
 
 ## 🔧 C / C++ Embedded Integration
 
-Embed Orqanta AI directly into vehicle firmware and ECU daemons using `include/orqanta.h` and `lib/liborqanta.a`:
+Embed Orqanta AI into prototype firmware/daemons for experimentation (not safety-critical or direct vehicle control) using `include/orqanta.h` and `lib/liborqanta.a`:
 
 ```c
 #include "orqanta.h"
@@ -404,6 +388,10 @@ gcc -O3 main.c -Iinclude -Llib/linux-x86_64 -lorqanta -lm -lpthread -o vehicle_a
 </table>
 
 ---
+
+## 🙏 Attribution & Upstream
+
+Orqanta AI is built on the **Needle** edge-model stack by **Cactus-Compute** (https://github.com/Cactus-Compute). The inference engine binaries, base model format (`.cact`), and parts of the Python architecture/training code originate upstream; some internal names (`needle_*` C API, fetch helpers) still reflect that origin. Orqanta's contribution is the automotive packaging: vehicle datasets, tool schemas, examples, and documentation. See [NOTICE](NOTICE) for upstream attribution. Upstream components remain under their original Apache-2.0 license.
 
 ## 📄 License
 
