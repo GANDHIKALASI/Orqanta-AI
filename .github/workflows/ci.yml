@@ -1,0 +1,40 @@
+name: ci
+
+# Honest smoke CI: syntax-checks Python sources and validates the shipped
+# JSONL datasets parse. It does NOT run the engine, binaries, or the full
+# test suite (those need JAX/engine artifacts) — see README status.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Syntax-check Python sources
+        run: python -m compileall -q orqanta_ai orqanta examples scripts tests
+      - name: Validate dataset JSONL files parse
+        run: |
+          python - <<'PY'
+          import json, pathlib, sys
+          bad = 0
+          for path in sorted(pathlib.Path('.').rglob('*.jsonl')):
+              if '.git' in path.parts:
+                  continue
+              for i, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+                  if line.strip():
+                      try:
+                          json.loads(line)
+                      except Exception as e:
+                          print(f'{path}:{i}: {e}'); bad += 1
+              print(f'ok {path}')
+          sys.exit(1 if bad else 0)
+          PY
